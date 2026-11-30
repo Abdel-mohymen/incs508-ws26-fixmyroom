@@ -384,18 +384,25 @@ Tracks elapsed time from request creation until closure (`"Fixed"`), displays li
 | Req ID | Type | Feature | Case Study Traceability (BG / Constraint) | Requirement Summary | Prototype Traceability (`M1/prototype/index.html`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **R01** | FR | F1 | BG1 (No request gets lost) | Unique ID per maintenance request | Resident Portal (`#card-submit-request`) — auto-generates unique `FMR-XXXX` ID on submission |
+
 | **R02** | FR | F1 | BG1 (Room & Shared Area reporting) | Required location, resident contact, entry permission / broken facility # (R02.1, R02.2) | Resident Portal (`#card-submit-request`) — Location Type toggle (`Resident's Room (R02.1)` vs. `Shared Facility (R02.2)`) |
 | **R03** | FR | F1 | BG1 (Reporting a problem) | Required problem report/overview | Resident Portal (`#card-submit-request`) — mandatory Problem Report / Overview (`#req-description`) |
+
 | **R04** | NFR | F1 | Known Constraint (Personal data) | Automatic DB encryption of resident personal data & least privilege | Security Vault tab (`#view-security`) — simulated AES-256-GCM ciphertext storage & role-based PII masking |
 | **R05** | FR | F2 | BG2 (Urgent problems fixed faster) | Caretaker team & Head of Caretaker decide priority | Caretaker & Head of Caretaker tab (`#card-caretaker-queue`) → **Set Priority (F2)** (`#priority-modal`) |
+
 | **R06** | FR | F2 | BG2 (Urgency scale) | Priority ordered 1 (Low) to 4 (Very High) | Priority Evaluation Modal (`#priority-modal`) — priority selector `1` (Low) to `4` (Very High) |
 | **R07** | FR | F2 | BG2 (Priority overview) | Automatic sort from highest (4) to lowest (1) | Caretaker Queue (`#card-caretaker-queue`) — automatic descending priority sort (`4 → 1`) |
+
 | **R08** | FR | F2 | BG2 (Urgency evaluation & hazards) | Evaluate by report, duplicate count, and immediate Priority 4 for hazards | Priority Evaluation Modal (`#priority-modal`) — duplicate count & **Poses a Safety Hazard** instant P4 lock |
 | **R09** | C | F2 | BG2 (Response time target) | Very High urgency requests fixed within 1–4 hours | Priority Evaluation Modal (`#priority-modal`) & Caretaker Queue — `1–4h SLA` target indicator on P4 requests |
+
 | **R10** | FR | F4 | BG1 (Assigning work) | Assign requests to caretakers or external contractors inside FixMyRoom | Assignment Modal & Fix Team / Contractors tab (`#view-fixteam`) — assigned request queue per team member |
 | **R11** | FR | F3 | BG3 (Residents know status) | 3-state lifecycle: `Awaiting Fix Team Response` → `Undergoing Fix` → `Fixed` (R11.1–R11.3) | Resident Portal (`#card-resident-list`) 3-state stepper & Fix Team tab (`#view-fixteam`) **Approve & Start Fix** / **Confirm Completion** buttons |
+
 | **R12** | FR | F4 | BG2 (Qualified assignment) | Check repair-type approval; block unapproved member & list approved members | Assignment Modal — repair-type approval check blocking unapproved members and displaying approved alternatives |
 | **R13** | FR | F4 | BG2 (Contractor handoff) | In-app notification to assigned fix team with ID, building/room, priority, description | Assignment Modal → Notification Drawer (`Fix Team (R13)` filter) with full request details |
+
 | **R14** | FR | F5 | BG2, BG4 (Overdue escalation) | Priority 4 not Fixed within 4h → notify Head of Caretaker & mark red `"Overdue"` | Caretaker Queue (`#card-caretaker-queue`), Clock Simulator (`+4h`), & Notification Drawer (`Head of Caretaker (R14)` filter) |
 | **R15** | FR | F5 | BG4 (Measure handling speed) | Display elapsed time (hours & minutes) for unfixed requests to caretakers & residents | Caretaker Queue (`#card-caretaker-queue`) & Resident Portal (`#card-resident-list`) — live `Xh Ym` elapsed-time badge |
 
