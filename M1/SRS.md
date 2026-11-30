@@ -289,7 +289,7 @@ Defines a clear three-state lifecycle for every maintenance request and updates 
 #### 4.3.3 Functional Requirements
 
 - **R11 (FR) [F3 | BG3]:** Maintenance requests' lifecycle includes three status states. (BG3, F3)
-  - **R11.1 ("Awaiting Fix Team Response"):** When a maintenance request is assigned to a fix team, the system shall set the request status to "Awaiting Fix Team Response"
+  - **R11.1 ("Awaiting Fix Team Response"):** when a maintenance request is assigned to a fix team, the system shall set the request status to "Awaiting Fix Team Response"
   - **R11.2 ("Undergoing Fix"):** When the assigned fix team approves starting the fix and the request status is "Awaiting Fix Team Response", the system shall set the request status to "Undergoing Fix"
   - **R11.3 ("Fixed"):** When the assigned fix team confirms completion of the fix and the request status is "Undergoing Fix", the system shall set the request status to "Fixed". (BG3, F3)
 
