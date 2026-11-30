@@ -318,7 +318,7 @@ Allows caretakers to assign requests to either internal caretakers or external c
 - **R12 (FR) [F4 | BG2]:** When a caretaker assigns a maintenance request to a fix team member, the system shall check that the fix team member is approved for that request's repair type (e.g. plumbing, electrical). If they are not approved, the system shall block the assignment and show a list of fix team members who are approved for that repair type. (BG2, F4)
 - **R13 (FR) [F4 | BG2]:** When a caretaker assigns a maintenance request to a fix team member, the system shall send that fix team member an in-app notification containing the request's ID, building and room number, priority level, and the resident's problem description. (BG2, F4)
 
----
+----
 
 ### 4.5 F5 — System keeps track of how long requests take from first creation of request until it closes
 
