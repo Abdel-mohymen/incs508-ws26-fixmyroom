@@ -103,7 +103,7 @@ CampusLiving Berlin is a non-profit student housing provider operating three res
 
 **FixMyRoom** replaces this manual workflow with a unified digital system for submitting, prioritizing, assigning, and tracking maintenance requests.
 
-**Business Goals (from Case Study):**
+**Business Goals (Case Study):**
 - **BG1:** No maintenance request gets lost.
 - **BG2:** Urgent problems are fixed faster than today.
 - **BG3:** Residents always know the status of their request.
