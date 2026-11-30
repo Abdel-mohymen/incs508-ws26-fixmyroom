@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixMyRoom — CampusLiving Berlin Maintenance Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .req-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 0.125rem 0.45rem;
+      border-radius: 0.375rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      white-space: nowrap;
+    }
+    .highlight-pulse {
+      animation: pulseRing 1.6s ease-in-out 2;
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+      50% { box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.35); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="wrench" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">FixMyRoom</h1>
+              <span class="text-[11px] bg-blue-500/20 text-blue-200 border border-blue-400/30 px-2 py-0.5 rounded-full font-medium">M1 Prototype</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">CampusLiving Berlin · Student Housing Maintenance</p>
+          </div>
+        </div>
+
+        <!-- Global Controls: Time Simulator + Notifications + Reset -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs gap-2" title="Advance simulated clock to test R14 (4h overdue) & R15 (elapsed time)">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="text-slate-300 hidden sm:inline">Clock:</span>
+            <span id="sim-clock-offset" class="font-mono font-semibold text-amber-300">+0h 00m</span>
+            <button id="btn-sim-1h" class="bg-slate-700 hover:bg-slate-600 text-white px-2 py-0.5 rounded text-[11px] font-medium transition">+1h</button>
+            <button id="btn-sim-4h" class="bg-amber-600 hover:bg-amber-500 text-white px-2 py-0.5 rounded text-[11px] font-medium transition">+4h</button>
+          </div>
+
+          <button id="btn-notifications" class="relative bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+            <i data-lucide="bell" class="w-4 h-4 text-slate-200"></i>
+            <span class="hidden sm:inline">Alerts</span>
+            <span id="notif-count-badge" class="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">0</span>
+          </button>
+
+          <button id="btn-reset-demo" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white transition" title="Reset sample data">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Role / View Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-2 -mx-1 px-1" id="main-tabs">
+        <button data-tab="resident" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="home" class="w-4 h-4"></i>
+          Resident Portal
+          <span class="text-[10px] opacity-75">F1 · F3 · F5</span>
+        </button>
+        <button data-tab="caretaker" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          Caretaker & Head
+          <span class="text-[10px] opacity-75">F2 · F4 · F5</span>
+        </button>
+        <button data-tab="fixteam" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="hard-hat" class="w-4 h-4"></i>
+          Fix Team / Contractors
+          <span class="text-[10px] opacity-75">F3 · F4</span>
+        </button>
+        <button data-tab="security" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          Security Vault
+          <span class="text-[10px] opacity-75">R04</span>
+        </button>
+        <button data-tab="traceability" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="git-branch" class="w-4 h-4"></i>
+          Traceability Matrix
+          <span class="text-[10px] opacity-75">R01–R15</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Notifications Drawer Modal -->
+  <div id="notif-modal" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden items-start justify-end p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden mt-14">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="font-bold text-slate-900 text-sm">In-App Notifications</h2>
+          <p class="text-xs text-slate-500">Live alerts for R13 (Fix Team) & R14 (Head of Caretaker)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-mark-all-read" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Mark all read</button>
+          <button id="btn-close-notif" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="px-4 py-2 border-b border-slate-100 flex gap-2 bg-white text-xs">
+        <button data-nfilter="all" class="nfilter-btn px-2.5 py-1 rounded-md font-medium bg-slate-900 text-white">All</button>
+        <button data-nfilter="head" class="nfilter-btn px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Head of Caretaker (R14)</button>
+        <button data-nfilter="fixteam" class="nfilter-btn px-2.5 py-1 rounded-md font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Fix Team (R13)</button>
+      </div>
+      <div id="notif-list" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Priority Evaluation Modal (R05, R06, R08, R09) -->
+  <div id="priority-modal" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="font-bold text-slate-900 text-sm">Evaluate Request Priority</h2>
+          <div class="flex gap-1.5 mt-1">
+            <span class="req-badge bg-indigo-100 text-indigo-800">R05</span>
+            <span class="req-badge bg-indigo-100 text-indigo-800">R06</span>
+            <span class="req-badge bg-indigo-100 text-indigo-800">R08</span>
+            <span class="req-badge bg-rose-100 text-rose-800">R09 (C)</span>
+          </div>
+        </div>
+        <button id="btn-close-priority" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="priority-modal-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Assignment Modal (R10, R11.1, R12, R13) -->
+  <div id="assign-modal" class="fixed inset-0 z-40 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="font-bold text-slate-900 text-sm">Assign to Fixing Team</h2>
+          <div class="flex gap-1.5 mt-1">
+            <span class="req-badge bg-emerald-100 text-emerald-800">R10</span>
+            <span class="req-badge bg-emerald-100 text-emerald-800">R11.1</span>
+            <span class="req-badge bg-amber-100 text-amber-800">R12 Approval Check</span>
+            <span class="req-badge bg-blue-100 text-blue-800">R13 Notify</span>
+          </div>
+        </div>
+        <button id="btn-close-assign" class="p-1 rounded-lg hover:bg-slate-200 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="assign-modal-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
+
+    <!-- ==================== VIEW 1: RESIDENT PORTAL ==================== -->
+    <section id="view-resident" class="view-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Submit New Maintenance Request (F1: R01, R02, R03, R04) -->
+        <div id="card-submit-request" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-bold text-slate-900 text-base">Submit Maintenance Request</h2>
+              <span class="req-badge bg-blue-100 text-blue-800">F1</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <span class="req-badge bg-slate-100 text-slate-700">R01 Unique ID</span>
+              <span class="req-badge bg-slate-100 text-slate-700">R02.1 / R02.2 Info</span>
+              <span class="req-badge bg-slate-100 text-slate-700">R03 Report</span>
+              <span class="req-badge bg-purple-100 text-purple-800">R04 Encrypted PII</span>
+            </div>
+          </div>
+
+          <form id="resident-request-form" class="p-5 space-y-4">
+            <!-- Location Type Toggle (R02.1 vs R02.2) -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Location Type (R02.1 / R02.2)</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="loc-btn-room" class="loc-toggle-btn px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-blue-50 border-blue-500 text-blue-700">
+                  <i data-lucide="door-closed" class="w-4 h-4"></i>
+                  Resident's Room (R02.1)
+                </button>
+                <button type="button" id="loc-btn-shared" class="loc-toggle-btn px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                  Shared Facility (R02.2)
+                </button>
+              </div>
+              <input type="hidden" id="req-loc-type" value="room" />
+            </div>
+
+            <!-- Building & Room / Shared Facility Fields -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="req-building" class="block text-xs font-medium text-slate-700 mb-1">Building # *</label>
+                <select id="req-building" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                  <option value="Building A">Building A (Nord)</option>
+                  <option value="Building B">Building B (Mitte)</option>
+                  <option value="Building C">Building C (Süd)</option>
+                </select>
+              </div>
+              <div id="field-room-number">
+                <label for="req-room" class="block text-xs font-medium text-slate-700 mb-1">Room # *</label>
+                <input id="req-room" type="text" placeholder="e.g. A-204" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              </div>
+              <div id="field-shared-room" class="hidden">
+                <label for="req-shared-room" class="block text-xs font-medium text-slate-700 mb-1">Shared Room *</label>
+                <select id="req-shared-room" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white">
+                  <option value="Shared Kitchen - Floor 2">Shared Kitchen - Floor 2</option>
+                  <option value="Laundry Room - Basement">Laundry Room - Basement</option>
+                  <option value="Study Lounge - Floor 1">Study Lounge - Floor 1</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="field-facility-number" class="hidden">
+              <label for="req-facility-num" class="block text-xs font-medium text-slate-700 mb-1">Broken Facility # (R02.2) *</label>
+              <input id="req-facility-num" type="text" placeholder="e.g. Washer #3 or Stove #2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+
+            <!-- Resident Personal Info (Encrypted per R04) -->
+            <div class="bg-purple-50/60 border border-purple-200/70 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-purple-900 flex items-center gap-1.5">
+                  <i data-lucide="lock" class="w-3.5 h-3.5 text-purple-600"></i>
+                  Resident Contact Info (Encrypted at Rest — R04)
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="req-name" class="block text-xs font-medium text-slate-700 mb-1">Resident Name *</label>
+                  <input id="req-name" type="text" required value="Lina Weber" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500" />
+                </div>
+                <div>
+                  <label for="req-phone" class="block text-xs font-medium text-slate-700 mb-1">Phone Number *</label>
+                  <input id="req-phone" type="tel" required value="+49 176 4412 8890" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Room Entry Permission (R02.1) -->
+            <div id="field-entry-permission" class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Permission to Enter Room (R02.1) *</label>
+              <div class="space-y-1.5 text-xs">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="entry-perm" value="Yes — Caretaker may enter if I am away" checked class="text-blue-600" />
+                  <span>Yes — Caretaker may enter when I am not in the room</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="radio" name="entry-perm" value="No — Only enter when I am present (call first)" class="text-blue-600" />
+                  <span>No — Only enter when I am present (call first)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Repair Type & Problem Description (R03, used by R12) -->
+            <div>
+              <label for="req-repair-type" class="block text-xs font-medium text-slate-700 mb-1">Repair Category (used for R12 team check) *</label>
+              <select id="req-repair-type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500">
+                <option value="Plumbing">Plumbing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Heating">Heating</option>
+                <option value="Appliances">Appliances</option>
+                <option value="Furniture & Locks">Furniture & Locks</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="req-description" class="block text-xs font-medium text-slate-700 mb-1">Problem Report / Overview (R03) *</label>
+              <textarea id="req-description" rows="3" required placeholder="Describe the maintenance problem clearly (e.g., leaking sink pipe, sparking outlet, broken washer)..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <div id="form-error-msg" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 transition shadow-xs">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              Submit Maintenance Request
+            </button>
+          </form>
+        </div>
+
+        <!-- Resident's Requests Status & Elapsed Time (F3: R11, F5: R15) -->
+        <div id="card-resident-list" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs flex flex-col overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-slate-900 text-base">My Maintenance Requests</h2>
+                <span class="req-badge bg-teal-100 text-teal-800">F3 · R11</span>
+                <span class="req-badge bg-amber-100 text-amber-800">F5 · R15</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Track live repair status and elapsed time since submission</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="resident-filter-name" class="text-xs text-slate-500">Viewing as:</label>
+              <select id="resident-filter-name" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium"></select>
+            </div>
+          </div>
+
+          <div id="resident-requests-container" class="p-5 space-y-4 flex-1 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CARETAKER & HEAD OF CARETAKER ==================== -->
+    <section id="view-caretaker" class="view-section hidden space-y-6">
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Open Requests</p>
+          <p id="kpi-open" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Priority 4 (Very High)</p>
+          <p id="kpi-p4" class="text-2xl font-bold text-orange-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-red-200 p-4 shadow-xs bg-red-50/30">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-red-700">Overdue P4 (&gt; 4h)</p>
+            <span class="req-badge bg-red-100 text-red-800">R14</span>
+          </div>
+          <p id="kpi-overdue" class="text-2xl font-bold text-red-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Fixed / Closed</p>
+          <p id="kpi-fixed" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Sorted Caretaker Queue (F2: R05-R09, F4: R10/R12/R13, F5: R14/R15) -->
+      <div id="card-caretaker-queue" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="font-bold text-slate-900 text-base">Caretaker Priority Queue (Mr. Dariusz Nowak & Team)</h2>
+              <span class="req-badge bg-indigo-100 text-indigo-800">R07 Auto-Sorted 4 → 1</span>
+              <span class="req-badge bg-red-100 text-red-800">R14 Red Overdue</span>
+              <span class="req-badge bg-amber-100 text-amber-800">R15 Elapsed Time</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Evaluate priority (1–4 or instant hazard P4), verify repair-type approval, and assign to caretakers or external contractors.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="caretaker-status-filter" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+              <option value="all">All Statuses</option>
+              <option value="open">Open Only (Not Fixed)</option>
+              <option value="Submitted (Unassigned)">Unassigned</option>
+              <option value="Awaiting Fix Team Response">Awaiting Fix Team Response</option>
+              <option value="Undergoing Fix">Undergoing Fix</option>
+              <option value="Fixed">Fixed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">ID & Priority</th>
+                <th class="py-3 px-4 font-semibold">Location & Issue</th>
+                <th class="py-3 px-4 font-semibold">Reports / Hazard</th>
+                <th class="py-3 px-4 font-semibold">Status & Assignee</th>
+                <th class="py-3 px-4 font-semibold">Elapsed / SLA</th>
+                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="caretaker-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: FIX TEAM / CONTRACTORS ==================== -->
+    <section id="view-fixteam" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="font-bold text-slate-900 text-base">Fix Team & External Contractor Workspace</h2>
+            <span class="req-badge bg-emerald-100 text-emerald-800">R10 Assigned View</span>
+            <span class="req-badge bg-teal-100 text-teal-800">R11.2 / R11.3 Lifecycle</span>
+            <span class="req-badge bg-blue-100 text-blue-800">R13 Notifications</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Select a caretaker or external contractor to view their assigned requests and update repair states.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="fixteam-member-select" class="text-xs font-semibold text-slate-600">Active Fix Team Member:</label>
+          <select id="fixteam-member-select" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-semibold text-slate-800"></select>
+        </div>
+      </div>
+
+      <div id="fixteam-member-profile" class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3"></div>
+
+      <div id="fixteam-requests-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: SECURITY & DATA VAULT (R04) ==================== -->
+    <section id="view-security" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-bold text-slate-900 text-base">Resident Personal Data Encryption & Least-Privilege Access</h2>
+              <span class="req-badge bg-purple-100 text-purple-800">R04 (NFR · Security)</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Demonstrates automatic encryption of stored resident PII (name, phone) and least-privilege database access across roles.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-500 font-medium">Simulate DB Role:</span>
+            <select id="security-role-select" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold">
+              <option value="raw_db">Raw Database Storage (Encrypted at Rest)</option>
+              <option value="caretaker">Authorized Caretaker (Decrypts Needed Contact)</option>
+              <option value="contractor">External Contractor (Masked PII — Least Privilege)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="bg-purple-50 border border-purple-200 rounded-xl p-3.5">
+            <p class="font-bold text-purple-900">Encryption Standard</p>
+            <p class="text-purple-700 mt-1">Resident names & phone numbers are automatically encrypted before storage (simulated AES-256-GCM ciphertext).</p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+            <p class="font-bold text-slate-900">Least-Privilege DB Account</p>
+            <p class="text-slate-600 mt-1">Application service runs with scoped <code class="bg-slate-200 px-1 rounded">SELECT/INSERT/UPDATE</code> only—no <code class="bg-slate-200 px-1 rounded">DROP</code> or superuser privileges.</p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+            <p class="font-bold text-emerald-900">Role-Based Field Masking</p>
+            <p class="text-emerald-700 mt-1">External contractors receive location & problem details without exposing unnecessary resident phone/personal records.</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <th class="py-2.5 px-4 font-semibold">Request ID</th>
+                <th class="py-2.5 px-4 font-semibold">Location</th>
+                <th class="py-2.5 px-4 font-semibold">Resident Name (PII)</th>
+                <th class="py-2.5 px-4 font-semibold">Phone Number (PII)</th>
+                <th class="py-2.5 px-4 font-semibold">Access Level</th>
+              </tr>
+            </thead>
+            <tbody id="security-table-body" class="divide-y divide-slate-100 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: TRACEABILITY MATRIX (R01–R15) ==================== -->
+    <section id="view-traceability" class="view-section hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/80">
+          <h2 class="font-bold text-slate-900 text-base">Interactive SRS ↔ Prototype Traceability Matrix</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Every feature (F1–F5) and requirement (R01–R15) mapped directly to its live demonstration inside this prototype.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Req ID</th>
+                <th class="py-3 px-4 font-semibold">Type</th>
+                <th class="py-3 px-4 font-semibold">Feature</th>
+                <th class="py-3 px-4 font-semibold">Requirement Summary & Prototype Implementation</th>
+                <th class="py-3 px-4 font-semibold text-right">Live Demo</th>
+              </tr>
+            </thead>
+            <tbody id="traceability-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-3 px-4 text-center text-xs text-slate-500">
+    FixMyRoom Prototype · INCS508 Requirements Engineering (Winter 2026) · Team: Re project MAT · CampusLiving Berlin
+  </footer>
+
+  <script>
+    // ===================== DATA MODEL & INITIAL SEED =====================
+    const STORAGE_KEY = 'fixmyroom_m1_proto_v1';
+
+    const FIX_TEAM = [
+      { id: 'ft-1', name: 'Hans Weber', role: 'Internal Caretaker', skills: ['Plumbing', 'Heating'] },
+      { id: 'ft-2', name: 'Tomasz Kowalski', role: 'Internal Caretaker', skills: ['Furniture & Locks', 'Heating'] },
+      { id: 'ft-3', name: 'Elena Rossi', role: 'External Contractor (ElektroBerlin)', skills: ['Electrical'] },
+      { id: 'ft-4', name: 'Lukas Meyer', role: 'External Contractor (RohrFix GmbH)', skills: ['Plumbing', 'Appliances'] }
+    ];
+
+    const PRIORITY_LABELS = {
+      0: { label: 'Pending Eval', color: 'bg-slate-100 text-slate-600 border-slate-200' },
+      1: { label: '1 · Low', color: 'bg-sky-100 text-sky-800 border-sky-200' },
+      2: { label: '2 · Medium', color: 'bg-amber-100 text-amber-800 border-amber-200' },
+      3: { label: '3 · High', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+      4: { label: '4 · Very High', color: 'bg-red-100 text-red-800 border-red-300' }
+    };
+
+    const TRACEABILITY_DATA = [
+      { id: 'R01', type: 'FR', feat: 'F1', desc: 'Unique ID auto-assigned to every request (e.g. FMR-1001).', tab: 'resident', focus: 'card-submit-request' },
+      { id: 'R02', type: 'FR', feat: 'F1', desc: 'Location-specific required fields: Room (building, room, name, phone, entry permission) or Shared Facility (building, shared room, name, phone, facility #).', tab: 'resident', focus: 'card-submit-request' },
+      { id: 'R03', type: 'FR', feat: 'F1', desc: 'Mandatory problem report/overview submitted with every request.', tab: 'resident', focus: 'card-submit-request' },
+      { id: 'R04', type: 'NFR', feat: 'F1', desc: 'Resident personal data automatically encrypted at rest with least-privilege role access.', tab: 'security', focus: 'view-security' },
+      { id: 'R05', type: 'FR', feat: 'F2', desc: 'Priority is decided exclusively by the Head of Caretaker and caretaker team.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R06', type: 'FR', feat: 'F2', desc: 'Priority scale ordered from 1 (Low) to 4 (Very High).', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R07', type: 'FR', feat: 'F2', desc: 'Caretaker queue automatically sorts from highest (4) to lowest (1) priority.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R08', type: 'FR', feat: 'F2', desc: 'Priority evaluated using report, duplicate report count, and instant P4 safety hazard override.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R09', type: 'C', feat: 'F2', desc: 'Very High (P4) requests display a 1–4 hour fix target SLA indicator.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R10', type: 'FR', feat: 'F4', desc: 'Caretakers assign requests to internal caretakers or external contractors who view assigned work in-app.', tab: 'fixteam', focus: 'view-fixteam' },
+      { id: 'R11', type: 'FR', feat: 'F3', desc: '3-state lifecycle: Awaiting Fix Team Response → Undergoing Fix → Fixed, visible to residents.', tab: 'resident', focus: 'card-resident-list' },
+      { id: 'R12', type: 'FR', feat: 'F4', desc: 'Assignment checks repair-type approval; blocks unapproved member and lists approved members.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R13', type: 'FR', feat: 'F4', desc: 'Valid assignment sends in-app notification to fix team member with ID, building/room, priority, and description.', tab: 'fixteam', focus: 'view-fixteam' },
+      { id: 'R14', type: 'FR', feat: 'F5', desc: 'Priority 4 requests not Fixed within 4 hours turn red "Overdue" and notify Head of Caretaker.', tab: 'caretaker', focus: 'card-caretaker-queue' },
+      { id: 'R15', type: 'FR', feat: 'F5', desc: 'Live elapsed time (Xh Ym) shown for all non-Fixed requests on both Caretaker and Resident views.', tab: 'resident', focus: 'card-resident-list' }
+    ];
+
+    // Simple deterministic visual encryption simulator for R04 demo
+    function simulateEncrypt(plain) {
+      let hash = '';
+      for (let i = 0; i < plain.length; i++) {
+        const code = (plain.charCodeAt(i) * 31 + 17 + i * 7) % 256;
+        hash += code.toString(16).padStart(2, '0');
+      }
+      return 'aes256gcm:' + hash.slice(0, 20) + '==';
+    }
+
+    function createInitialState() {
+      const now = Date.now();
+      const minsAgo = (m) => now - m * 60 * 1000;
+      return {
+        nextIdNum: 1005,
+        simOffsetMinutes: 0,
+        activeTab: 'resident',
+        activeResidentFilter: 'All Residents',
+        activeFixTeamId: 'ft-1',
+        activeNotifFilter: 'all',
+        activeSecurityRole: 'raw_db',
+        requests: [
+          {
+            id: 'FMR-1001',
+            locType: 'room',
+            building: 'Building B',
+            room: 'B-108',
+            sharedRoom: '',
+            facilityNum: '',
+            residentName: 'Lina Weber',
+            residentPhone: '+49 176 4412 8890',
+            entryPermission: 'Yes — Caretaker may enter if I am away',
+            repairType: 'Plumbing',
+            description: 'Burst pipe under bathroom sink — water pooling near electrical socket.',
+            priority: 4,
+            isHazard: true,
+            duplicateCount: 1,
+            status: 'Undergoing Fix',
+            assignedTo: 'ft-1',
+            createdAt: minsAgo(262), // 4h 22m ago -> triggers R14 Overdue immediately!
+            fixedAt: null,
+            overdueNotified: true
+          },
+          {
+            id: 'FMR-1002',
+            locType: 'shared',
+            building: 'Building A',
+            room: '',
+            sharedRoom: 'Laundry Room - Basement',
+            facilityNum: 'Washer #3',
+            residentName: 'Omar Hassan',
+            residentPhone: '+49 152 9920 1134',
+            entryPermission: 'N/A (Shared Facility)',
+            repairType: 'Appliances',
+            description: 'Washing machine door locked mid-cycle and error E20 flashing.',
+            priority: 3,
+            isHazard: false,
+            duplicateCount: 4,
+            status: 'Awaiting Fix Team Response',
+            assignedTo: 'ft-4',
+            createdAt: minsAgo(115),
+            fixedAt: null,
+            overdueNotified: false
+          },
+          {
+            id: 'FMR-1003',
+            locType: 'room',
+            building: 'Building C',
+            room: 'C-312',
+            sharedRoom: '',
+            facilityNum: '',
+            residentName: 'Lina Weber',
+            residentPhone: '+49 176 4412 8890',
+            entryPermission: 'No — Only enter when I am present (call first)',
+            repairType: 'Electrical',
+            description: 'Desk wall outlet sparks intermittently when laptop charger is plugged in.',
+            priority: 0, // Pending evaluation so TA can test R05/R06/R08/R12 right away!
+            isHazard: false,
+            duplicateCount: 1,
+            status: 'Submitted (Unassigned)',
+            assignedTo: null,
+            createdAt: minsAgo(45),
+            fixedAt: null,
+            overdueNotified: false
+          },
+          {
+            id: 'FMR-1004',
+            locType: 'room',
+            building: 'Building A',
+            room: 'A-204',
+            sharedRoom: '',
+            facilityNum: '',
+            residentName: 'Sofia Chen',
+            residentPhone: '+49 170 3318 5521',
+            entryPermission: 'Yes — Caretaker may enter if I am away',
+            repairType: 'Furniture & Locks',
+            description: 'Window handle loose and does not seal tightly.',
+            priority: 1,
+            isHazard: false,
+            duplicateCount: 1,
+            status: 'Fixed',
+            assignedTo: 'ft-2',
+            createdAt: minsAgo(340),
+            fixedAt: minsAgo(120),
+            overdueNotified: false
+          }
+        ],
+        notifications: [
+          {
+            id: 'n-1',
+            target: 'head',
+            reqRule: 'R14',
+            title: 'OVERDUE Priority 4 Request: FMR-1001',
+            body: 'Priority 4 request FMR-1001 (Building B, B-108) exceeded the 4-hour target without reaching "Fixed". Flagged red on queue.',
+            time: 'Just now',
+            read: false
+          },
+          {
+            id: 'n-2',
+            target: 'fixteam',
+            memberId: 'ft-4',
+            reqRule: 'R13',
+            title: 'New Assignment: FMR-1002 (Priority 3)',
+            body: 'ID: FMR-1002 | Location: Building A · Laundry Room - Basement (Washer #3) | Priority: 3 (High) | Issue: Washing machine door locked mid-cycle and error E20 flashing.',
+            time: '1h ago',
+            read: false
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ===================== HELPERS =====================
+    function getSimNow() {
+      return Date.now() + state.simOffsetMinutes * 60 * 1000;
+    }
+
+    function getElapsedMinutes(req) {
+      const end = req.status === 'Fixed' && req.fixedAt ? req.fixedAt : getSimNow();
+      return Math.max(0, Math.floor((end - req.createdAt) / 60000));
+    }
+
+    function formatElapsed(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function isOverdueP4(req) {
+      return req.priority === 4 && req.status !== 'Fixed' && getElapsedMinutes(req) >= 240;
+    }
+
+    function getLocationLabel(req) {
+      if (req.locType === 'room') return `${req.building} · Room ${req.room}`;
+      return `${req.building} · ${req.sharedRoom} (${req.facilityNum})`;
+    }
+
+    function getFixMember(id) {
+      return FIX_TEAM.find(m => m.id === id) || null;
+    }
+
+    function checkOverdueAlerts() {
+      let triggered = false;
+      state.requests.forEach(req => {
+        if (isOverdueP4(req) && !req.overdueNotified) {
+          req.overdueNotified = true;
+          state.notifications.unshift({
+            id: 'n-' + Date.now() + '-' + req.id,
+            target: 'head',
+            reqRule: 'R14',
+            title: `OVERDUE Priority 4 Request: ${req.id}`,
+            body: `${req.id} (${getLocationLabel(req)}) has exceeded 4 hours without reaching "Fixed". Marked Overdue in red.`,
+            time: 'Simulated now',
+            read: false
+          });
+          showToast(`R14 Alert: ${req.id} is OVERDUE (>4h)! Head of Caretaker notified.`, 'error');
+          triggered = true;
+        }
+      });
+      if (triggered) saveState();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-600',
+        error: 'bg-red-700 text-white border-red-600',
+        warn: 'bg-amber-600 text-white border-amber-500'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-medium shadow-lg flex items-center justify-between gap-3 transition ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function statusBadgeHTML(status) {
+      const map = {
+        'Submitted (Unassigned)': 'bg-slate-100 text-slate-700 border-slate-300',
+        'Awaiting Fix Team Response': 'bg-amber-100 text-amber-900 border-amber-300',
+        'Undergoing Fix': 'bg-blue-100 text-blue-900 border-blue-300',
+        'Fixed': 'bg-emerald-100 text-emerald-900 border-emerald-300'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${map[status] || map['Submitted (Unassigned)']}">${status}</span>`;
+    }
+
+    // ===================== RENDER FUNCTIONS =====================
+    function renderAll() {
+      checkOverdueAlerts();
+      renderClockAndBadges();
+      renderTabs();
+      renderResidentView();
+      renderCaretakerView();
+      renderFixTeamView();
+      renderSecurityView();
+      renderTraceabilityView();
+      renderNotifications();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderClockAndBadges() {
+      const h = Math.floor(state.simOffsetMinutes / 60);
+      const m = state.simOffsetMinutes % 60;
+      document.getElementById('sim-clock-offset').textContent = `+${h}h ${String(m).padStart(2, '0')}m`;
+
+      const unread = state.notifications.filter(n => !n.read).length;
+      const badge = document.getElementById('notif-count-badge');
+      badge.textContent = unread;
+      badge.className = unread > 0
+        ? 'bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none'
+        : 'bg-slate-600 text-slate-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none';
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 whitespace-nowrap transition ${
+          active ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+        }`;
+      });
+      document.querySelectorAll('.view-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `view-${state.activeTab}`);
+      });
+    }
+
+    function renderResidentView() {
+      const names = ['All Residents', ...new Set(state.requests.map(r => r.residentName))];
+      const sel = document.getElementById('resident-filter-name');
+      sel.innerHTML = names.map(n => `<option value="${n}" ${n === state.activeResidentFilter ? 'selected' : ''}>${n}</option>`).join('');
+
+      const list = state.requests.filter(r =>
+        state.activeResidentFilter === 'All Residents' || r.residentName === state.activeResidentFilter
+      );
+
+      const container = document.getElementById('resident-requests-container');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">No maintenance requests found for this resident.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(req => {
+        const elapsed = formatElapsed(getElapsedMinutes(req));
+        const overdue = isOverdueP4(req);
+        const stepIdx = req.status === 'Submitted (Unassigned)' ? 0
+          : req.status === 'Awaiting Fix Team Response' ? 1
+          : req.status === 'Undergoing Fix' ? 2 : 3;
+
+        const pInfo = PRIORITY_LABELS[req.priority] || PRIORITY_LABELS[0];
+        return `
+          <div class="rounded-xl border ${overdue ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-white'} p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono font-bold text-sm text-slate-900">${req.id}</span>
+                  ${statusBadgeHTML(req.status)}
+                  <span class="text-xs px-2 py-0.5 rounded-md border font-medium ${pInfo.color}">${pInfo.label}</span>
+                  ${overdue ? `<span class="text-xs px-2 py-0.5 rounded-md bg-red-600 text-white font-bold">OVERDUE (R14)</span>` : ''}
+                </div>
+                <p class="text-xs text-slate-500 mt-1 font-medium">${getLocationLabel(req)} · ${req.repairType} · Reported by ${req.residentName}</p>
+              </div>
+              <div class="text-right">
+                ${req.status !== 'Fixed'
+                  ? `<div class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg ${overdue ? 'bg-red-100 text-red-800' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
+                      <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                      Elapsed: ${elapsed} (R15)
+                     </div>`
+                  : `<div class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                      Fixed in ${elapsed}
+                     </div>`
+                }
+              </div>
+            </div>
+
+            <p class="text-sm text-slate-700">${req.description}</p>
+
+            <!-- 3-State Lifecycle Stepper (R11.1, R11.2, R11.3) -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="grid grid-cols-3 gap-2 text-[11px] font-medium">
+                <div class="flex items-center gap-1.5 ${stepIdx >= 1 ? 'text-amber-700 font-semibold' : 'text-slate-400'}">
+                  <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${stepIdx >= 1 ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-500'}">1</span>
+                  Awaiting Fix Team Response
+                </div>
+                <div class="flex items-center gap-1.5 ${stepIdx >= 2 ? 'text-blue-700 font-semibold' : 'text-slate-400'}">
+                  <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${stepIdx >= 2 ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}">2</span>
+                  Undergoing Fix
+                </div>
+                <div class="flex items-center gap-1.5 ${stepIdx >= 3 ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">
+                  <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${stepIdx >= 3 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}">3</span>
+                  Fixed
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCaretakerView() {
+      const openReqs = state.requests.filter(r => r.status !== 'Fixed');
+      document.getElementById('kpi-open').textContent = openReqs.length;
+      document.getElementById('kpi-p4').textContent = openReqs.filter(r => r.priority === 4).length;
+      document.getElementById('kpi-overdue').textContent = openReqs.filter(r => isOverdueP4(r)).length;
+      document.getElementById('kpi-fixed').textContent = state.requests.filter(r => r.status === 'Fixed').length;
+
+      const filter = document.getElementById('caretaker-status-filter').value;
+      let list = [...state.requests];
+      if (filter === 'open') list = list.filter(r => r.status !== 'Fixed');
+      else if (filter !== 'all') list = list.filter(r => r.status === filter);
+
+      // R07: Automatically sort requests from highest (4) to lowest (1) priority (pending 0 at top or bottom? Put 4->1 first, then 0 pending eval)
+      list.sort((a, b) => {
+        const pa = a.priority === 0 ? -1 : a.priority;
+        const pb = b.priority === 0 ? -1 : b.priority;
+        if (pb !== pa) return pb - pa;
+        return a.createdAt - b.createdAt;
+      });
+
+      const tbody = document.getElementById('caretaker-table-body');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">No requests match this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(req => {
+        const overdue = isOverdueP4(req);
+        const elapsedMins = getElapsedMinutes(req);
+        const elapsedStr = formatElapsed(elapsedMins);
+        const pInfo = PRIORITY_LABELS[req.priority] || PRIORITY_LABELS[0];
+        const assignee = getFixMember(req.assignedTo);
+
+        return `
+          <tr class="${overdue ? 'bg-red-50/80' : 'hover:bg-slate-50/70'} transition">
+            <td class="py-3.5 px-4 align-top whitespace-nowrap">
+              <div class="font-mono font-bold text-slate-900">${req.id}</div>
+              <div class="mt-1 flex flex-col gap-1 items-start">
+                <span class="text-xs px-2 py-0.5 rounded-md border font-semibold ${pInfo.color}">${pInfo.label}</span>
+                ${overdue ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-red-600 text-white font-bold">Overdue (R14)</span>` : ''}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 align-top max-w-xs">
+              <div class="font-semibold text-slate-900 text-xs">${getLocationLabel(req)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${req.description}</div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                Category: <span class="font-semibold text-slate-600">${req.repairType}</span> · Resident: ${req.residentName}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 align-top whitespace-nowrap text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded">${req.duplicateCount} report(s)</span>
+                <button data-action="inc-dup" data-id="${req.id}" class="text-blue-600 hover:underline text-[11px]" title="Simulate another resident reporting the same issue">+1</button>
+              </div>
+              ${req.isHazard
+                ? `<div class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded">⚠ Safety Hazard</div>`
+                : `<div class="mt-1 text-[11px] text-slate-400">No hazard flagged</div>`
+              }
+            </td>
+            <td class="py-3.5 px-4 align-top whitespace-nowrap">
+              <div>${statusBadgeHTML(req.status)}</div>
+              <div class="text-xs text-slate-600 mt-1.5">
+                ${assignee ? `<span class="font-medium">${assignee.name}</span><br><span class="text-[11px] text-slate-400">${assignee.role}</span>` : `<span class="text-slate-400 italic">Not assigned yet</span>`}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 align-top whitespace-nowrap text-xs">
+              ${req.status !== 'Fixed'
+                ? `<div class="font-mono font-bold ${overdue ? 'text-red-700' : 'text-slate-800'}">${elapsedStr}</div>
+                   <div class="text-[11px] text-slate-400">Elapsed (R15)</div>`
+                : `<div class="font-mono font-semibold text-emerald-700">${elapsedStr}</div>
+                   <div class="text-[11px] text-emerald-600">Total fix time</div>`
+              }
+              ${req.priority === 4
+                ? `<div class="mt-1 text-[11px] font-semibold ${overdue ? 'text-red-700' : 'text-rose-700'}">SLA: 1–4h (R09)</div>`
+                : ''
+              }
+            </td>
+            <td class="py-3.5 px-4 align-top text-right whitespace-nowrap space-y-1.5">
+              <div>
+                <button data-action="open-priority" data-id="${req.id}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+                  Set Priority (F2)
+                </button>
+              </div>
+              ${req.status !== 'Fixed' ? `
+              <div>
+                <button data-action="open-assign" data-id="${req.id}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-xs font-semibold transition">
+                  Assign Team (F4)
+                </button>
+              </div>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderFixTeamView() {
+      const sel = document.getElementById('fixteam-member-select');
+      sel.innerHTML = FIX_TEAM.map(m =>
+        `<option value="${m.id}" ${m.id === state.activeFixTeamId ? 'selected' : ''}>${m.name} (${m.role})</option>`
+      ).join('');
+
+      const member = getFixMember(state.activeFixTeamId);
+      document.getElementById('fixteam-member-profile').innerHTML = `
+        <div>
+          <div class="text-sm font-bold">${member.name}</div>
+          <div class="text-xs text-slate-300">${member.role}</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs text-slate-400 mr-1">Approved Repair Types (R12):</span>
+          ${member.skills.map(s => `<span class="text-xs bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 px-2.5 py-0.5 rounded-full font-medium">${s}</span>`).join('')}
+        </div>
+      `;
+
+      const assigned = state.requests.filter(r => r.assignedTo === member.id);
+      const grid = document.getElementById('fixteam-requests-grid');
+
+      if (assigned.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-400 text-sm">No requests currently assigned to ${member.name}. Go to Caretaker & Head to assign a request.</div>`;
+        return;
+      }
+
+      grid.innerHTML = assigned.map(req => {
+        const overdue = isOverdueP4(req);
+        const pInfo = PRIORITY_LABELS[req.priority] || PRIORITY_LABELS[0];
+        const elapsed = formatElapsed(getElapsedMinutes(req));
+
+        return `
+          <div class="bg-white rounded-2xl border ${overdue ? 'border-red-300 bg-red-50/30' : 'border-slate-200'} p-5 shadow-xs flex flex-col justify-between gap-4">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono font-bold text-slate-900">${req.id}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-md border font-semibold ${pInfo.color}">${pInfo.label}</span>
+                  ${overdue ? `<span class="text-xs px-2 py-0.5 rounded-md bg-red-600 text-white font-bold">OVERDUE</span>` : ''}
+                </div>
+                ${statusBadgeHTML(req.status)}
+              </div>
+
+              <div class="text-xs text-slate-600 space-y-1">
+                <div><span class="font-semibold text-slate-800">Location:</span> ${getLocationLabel(req)}</div>
+                <div><span class="font-semibold text-slate-800">Repair Type:</span> ${req.repairType}</div>
+                <div><span class="font-semibold text-slate-800">Room Entry:</span> ${req.entryPermission}</div>
+                <div><span class="font-semibold text-slate-800">Elapsed:</span> <span class="font-mono font-semibold">${elapsed}</span></div>
+              </div>
+
+              <p class="text-sm text-slate-800 bg-slate-50 border border-slate-100 rounded-xl p-3">${req.description}</p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+              ${req.status === 'Awaiting Fix Team Response' ? `
+                <button data-action="start-fix" data-id="${req.id}" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                  Approve & Start Fix → Undergoing Fix (R11.2)
+                </button>
+              ` : req.status === 'Undergoing Fix' ? `
+                <button data-action="complete-fix" data-id="${req.id}" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  Confirm Completion → Fixed (R11.3)
+                </button>
+              ` : `
+                <div class="w-full text-center text-xs font-semibold text-emerald-700 bg-emerald-50 py-2 rounded-xl border border-emerald-200">
+                  ✓ Completed & Closed (R11.3)
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSecurityView() {
+      const role = state.activeSecurityRole;
+      document.getElementById('security-role-select').value = role;
+      const tbody = document.getElementById('security-table-body');
+
+      tbody.innerHTML = state.requests.map(req => {
+        let nameVal, phoneVal, accessBadge;
+        if (role === 'raw_db') {
+          nameVal = `<span class="text-purple-700">${simulateEncrypt(req.residentName)}</span>`;
+          phoneVal = `<span class="text-purple-700">${simulateEncrypt(req.residentPhone)}</span>`;
+          accessBadge = `<span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded font-sans font-semibold">Encrypted at Rest</span>`;
+        } else if (role === 'caretaker') {
+          nameVal = `<span class="text-slate-900 font-sans font-medium">${req.residentName}</span>`;
+          phoneVal = `<span class="text-slate-900">${req.residentPhone}</span>`;
+          accessBadge = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-sans font-semibold">Scoped Decrypt</span>`;
+        } else {
+          nameVal = `<span class="text-slate-400">*** REDACTED ***</span>`;
+          phoneVal = `<span class="text-slate-400">+49 *** **** **${req.residentPhone.slice(-2)}</span>`;
+          accessBadge = `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-sans font-semibold">Least-Privilege Masked</span>`;
+        }
+        return `
+          <tr>
+            <td class="py-2.5 px-4 font-bold text-slate-900">${req.id}</td>
+            <td class="py-2.5 px-4 font-sans text-slate-700">${getLocationLabel(req)}</td>
+            <td class="py-2.5 px-4">${nameVal}</td>
+            <td class="py-2.5 px-4">${phoneVal}</td>
+            <td class="py-2.5 px-4">${accessBadge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderTraceabilityView() {
+      const tbody = document.getElementById('traceability-table-body');
+      tbody.innerHTML = TRACEABILITY_DATA.map(row => {
+        const typeColor = row.type === 'FR' ? 'bg-blue-100 text-blue-800'
+          : row.type === 'NFR' ? 'bg-purple-100 text-purple-800'
+          : 'bg-rose-100 text-rose-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono font-bold text-slate-900">${row.id}</td>
+            <td class="py-3 px-4"><span class="req-badge ${typeColor}">${row.type}</span></td>
+            <td class="py-3 px-4"><span class="req-badge bg-slate-100 text-slate-800">${row.feat}</span></td>
+            <td class="py-3 px-4 text-slate-700">${row.desc}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button data-action="demo-req" data-tab="${row.tab}" data-focus="${row.focus}" class="bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                Jump &amp; Demo →
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderNotifications() {
+      const list = state.notifications.filter(n =>
+        state.activeNotifFilter === 'all' || n.target === state.activeNotifFilter
+      );
+      const container = document.getElementById('notif-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs">No notifications in this category.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(n => `
+        <div class="rounded-xl border p-3.5 text-xs ${n.reqRule === 'R14' ? 'border-red-200 bg-red-50/70' : 'border-blue-200 bg-blue-50/50'} ${n.read ? 'opacity-70' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="req-badge ${n.reqRule === 'R14' ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'}">${n.reqRule}</span>
+            <span class="text-[11px] text-slate-400">${n.time}</span>
+          </div>
+          <p class="font-bold text-slate-900 mt-1.5">${n.title}</p>
+          <p class="text-slate-700 mt-1 leading-relaxed">${n.body}</p>
+        </div>
+      `).join('');
+    }
+
+    // ===================== MODALS =====================
+    function openPriorityModal(reqId) {
+      const req = state.requests.find(r => r.id === reqId);
+      if (!req) return;
+      const body = document.getElementById('priority-modal-body');
+      body.innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
+          <div class="font-bold text-slate-900">${req.id} · ${getLocationLabel(req)}</div>
+          <p class="text-slate-700">${req.description}</p>
+          <div class="text-slate-500 pt-1">Duplicate reports for this issue: <span class="font-bold text-slate-800">${req.duplicateCount}</span></div>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3.5 rounded-xl border border-red-200 bg-red-50/60 cursor-pointer">
+          <input type="checkbox" id="modal-hazard-check" ${req.isHazard ? 'checked' : ''} class="mt-0.5 rounded text-red-600" />
+          <div class="text-xs">
+            <div class="font-bold text-red-900">Poses a Safety Hazard for Residents (R08)</div>
+            <div class="text-red-700 mt-0.5">Checking this automatically assigns <strong>Priority 4 (Very High)</strong> without further evaluation and activates the 1–4h SLA (R09).</div>
+          </div>
+        </label>
+
+        <div>
+          <label for="modal-priority-select" class="block text-xs font-semibold text-slate-700 mb-1.5">Priority Level (R06: 1 Low → 4 Very High)</label>
+          <select id="modal-priority-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold" ${req.isHazard ? 'disabled' : ''}>
+            <option value="1" ${req.priority === 1 ? 'selected' : ''}>1 — Low</option>
+            <option value="2" ${req.priority === 2 ? 'selected' : ''}>2 — Medium</option>
+            <option value="3" ${req.priority === 3 ? 'selected' : ''}>3 — High</option>
+            <option value="4" ${req.priority === 4 || req.isHazard ? 'selected' : ''}>4 — Very High (1–4h SLA · R09)</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="modal-priority-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="modal-priority-save" data-id="${req.id}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Save Priority & Auto-Sort (R07)</button>
+        </div>
+      `;
+
+      const modal = document.getElementById('priority-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const hz = document.getElementById('modal-hazard-check');
+      const sel = document.getElementById('modal-priority-select');
+      hz.addEventListener('change', () => {
+        if (hz.checked) {
+          sel.value = '4';
+          sel.disabled = true;
+        } else {
+          sel.disabled = false;
+        }
+      });
+
+      document.getElementById('modal-priority-cancel').addEventListener('click', closePriorityModal);
+      document.getElementById('modal-priority-save').addEventListener('click', () => {
+        req.isHazard = hz.checked;
+        req.priority = hz.checked ? 4 : parseInt(sel.value, 10);
+        saveState();
+        closePriorityModal();
+        renderAll();
+        showToast(`${req.id} updated to Priority ${req.priority} — queue re-sorted (R07).`, 'success');
+      });
+    }
+
+    function closePriorityModal() {
+      const modal = document.getElementById('priority-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openAssignModal(reqId) {
+      const req = state.requests.find(r => r.id === reqId);
+      if (!req) return;
+      const body = document.getElementById('assign-modal-body');
+
+      body.innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
+          <div class="font-bold text-slate-900">${req.id} · ${getLocationLabel(req)}</div>
+          <div>Required Repair Type: <span class="font-bold text-blue-700">${req.repairType}</span></div>
+          <p class="text-slate-600">${req.description}</p>
+        </div>
+
+        <div>
+          <label for="modal-assign-select" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Fix Team Member (Try an unapproved member to test R12!)</label>
+          <select id="modal-assign-select" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            ${FIX_TEAM.map(m => `<option value="${m.id}">${m.name} — ${m.role} [Approved: ${m.skills.join(', ')}]</option>`).join('')}
+          </select>
+        </div>
+
+        <div id="assign-r12-block" class="hidden rounded-xl border border-red-300 bg-red-50 p-3.5 text-xs space-y-2">
+          <div class="font-bold text-red-800 flex items-center gap-1.5">
+            ⛔ Assignment Blocked (R12)
+          </div>
+          <p id="assign-r12-msg" class="text-red-700"></p>
+          <div class="font-semibold text-slate-800 pt-1">Approved Fix Team Members for "${req.repairType}":</div>
+          <div id="assign-r12-approved-list" class="space-y-1.5"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="modal-assign-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="modal-assign-confirm" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Assign &amp; Notify (R12 · R13)</button>
+        </div>
+      `;
+
+      const modal = document.getElementById('assign-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('modal-assign-cancel').addEventListener('click', closeAssignModal);
+      document.getElementById('modal-assign-confirm').addEventListener('click', () => {
+        const chosenId = document.getElementById('modal-assign-select').value;
+        attemptAssignment(req, chosenId);
+      });
+    }
+
+    function attemptAssignment(req, memberId) {
+      const member = getFixMember(memberId);
+      if (!member) return;
+
+      // R12: Check if member is approved for the request's repair type
+      if (!member.skills.includes(req.repairType)) {
+        const blockEl = document.getElementById('assign-r12-block');
+        const msgEl = document.getElementById('assign-r12-msg');
+        const listEl = document.getElementById('assign-r12-approved-list');
+        const approved = FIX_TEAM.filter(m => m.skills.includes(req.repairType));
+
+        msgEl.textContent = `${member.name} is NOT approved for "${req.repairType}" repairs (approved for: ${member.skills.join(', ')}).`;
+        listEl.innerHTML = approved.map(m => `
+          <div class="flex items-center justify-between bg-white border border-emerald-200 rounded-lg px-3 py-2">
+            <div>
+              <span class="font-semibold text-slate-900">${m.name}</span>
+              <span class="text-slate-500 ml-1">(${m.role})</span>
+            </div>
+            <button type="button" data-quick-assign="${m.id}" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-md text-[11px] font-semibold">
+              Assign
+            </button>
+          </div>
+        `).join('');
+
+        blockEl.classList.remove('hidden');
+        listEl.querySelectorAll('[data-quick-assign]').forEach(btn => {
+          btn.addEventListener('click', () => attemptAssignment(req, btn.dataset.quickAssign));
+        });
+        showToast(`R12 Blocked: ${member.name} is not approved for ${req.repairType}.`, 'error');
+        return;
+      }
+
+      // Valid assignment -> R10, R11.1, R13
+      req.assignedTo = member.id;
+      if (req.status === 'Submitted (Unassigned)') {
+        req.status = 'Awaiting Fix Team Response';
+      }
+
+      const pText = req.priority > 0 ? `${req.priority} (${PRIORITY_LABELS[req.priority].label.split('· ')[1]})` : 'Pending';
+      state.notifications.unshift({
+        id: 'n-' + Date.now(),
+        target: 'fixteam',
+        memberId: member.id,
+        reqRule: 'R13',
+        title: `Assigned to ${member.name}: ${req.id}`,
+        body: `ID: ${req.id} | Location: ${getLocationLabel(req)} | Priority: ${pText} | Problem: ${req.description}`,
+        time: 'Just now',
+        read: false
+      });
+
+      saveState();
+      closeAssignModal();
+      renderAll();
+      showToast(`Assigned ${req.id} to ${member.name}. Status → "Awaiting Fix Team Response" (R11.1) & R13 notification sent.`, 'success');
+    }
+
+    function closeAssignModal() {
+      const modal = document.getElementById('assign-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ===================== EVENT LISTENERS =====================
+    document.getElementById('main-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      saveState();
+      renderTabs();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Location type toggle (R02.1 vs R02.2)
+    function setLocationType(type) {
+      document.getElementById('req-loc-type').value = type;
+      const isRoom = type === 'room';
+      document.getElementById('field-room-number').classList.toggle('hidden', !isRoom);
+      document.getElementById('field-entry-permission').classList.toggle('hidden', !isRoom);
+      document.getElementById('field-shared-room').classList.toggle('hidden', isRoom);
+      document.getElementById('field-facility-number').classList.toggle('hidden', isRoom);
+
+      const activeCls = 'bg-blue-50 border-blue-500 text-blue-700';
+      const idleCls = 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+      document.getElementById('loc-btn-room').className = `loc-toggle-btn px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${isRoom ? activeCls : idleCls}`;
+      document.getElementById('loc-btn-shared').className = `loc-toggle-btn px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition ${!isRoom ? activeCls : idleCls}`;
+    }
+
+    document.getElementById('loc-btn-room').addEventListener('click', () => setLocationType('room'));
+    document.getElementById('loc-btn-shared').addEventListener('click', () => setLocationType('shared'));
+
+    // Submit Resident Request (F1: R01, R02, R03, R04)
+    document.getElementById('resident-request-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('form-error-msg');
+      errBox.classList.add('hidden');
+
+      const locType = document.getElementById('req-loc-type').value;
+      const building = document.getElementById('req-building').value;
+      const room = document.getElementById('req-room').value.trim();
+      const sharedRoom = document.getElementById('req-shared-room').value;
+      const facilityNum = document.getElementById('req-facility-num').value.trim();
+      const residentName = document.getElementById('req-name').value.trim();
+      const residentPhone = document.getElementById('req-phone').value.trim();
+      const repairType = document.getElementById('req-repair-type').value;
+      const description = document.getElementById('req-description').value.trim();
+      const entryPermEl = document.querySelector('input[name="entry-perm"]:checked');
+
+      if (locType === 'room' && !room) {
+        errBox.textContent = 'R02.1 requires a Room Number for room requests.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (locType === 'shared' && !facilityNum) {
+        errBox.textContent = 'R02.2 requires a Broken Facility Number for shared facility requests.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const newReq = {
+        id: `FMR-${state.nextIdNum++}`,
+        locType,
+        building,
+        room: locType === 'room' ? room : '',
+        sharedRoom: locType === 'shared' ? sharedRoom : '',
+        facilityNum: locType === 'shared' ? facilityNum : '',
+        residentName,
+        residentPhone,
+        entryPermission: locType === 'room' ? (entryPermEl ? entryPermEl.value : 'Yes') : 'N/A (Shared Facility)',
+        repairType,
+        description,
+        priority: 0,
+        isHazard: false,
+        duplicateCount: 1,
+        status: 'Submitted (Unassigned)',
+        assignedTo: null,
+        createdAt: getSimNow(),
+        fixedAt: null,
+        overdueNotified: false
+      };
+
+      state.requests.unshift(newReq);
+      state.activeResidentFilter = residentName;
+      saveState();
+      renderAll();
+
+      document.getElementById('req-description').value = '';
+      document.getElementById('req-room').value = '';
+      document.getElementById('req-facility-num').value = '';
+      showToast(`Created ${newReq.id} (R01). Personal info encrypted in storage (R04).`, 'success');
+    });
+
+    document.getElementById('resident-filter-name').addEventListener('change', (e) => {
+      state.activeResidentFilter = e.target.value;
+      saveState();
+      renderResidentView();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('caretaker-status-filter').addEventListener('change', () => {
+      renderCaretakerView();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Delegated actions on Caretaker table
+    document.getElementById('caretaker-table-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'open-priority') openPriorityModal(id);
+      if (action === 'open-assign') openAssignModal(id);
+      if (action === 'inc-dup') {
+        const req = state.requests.find(r => r.id === id);
+        if (req) {
+          req.duplicateCount += 1;
+          saveState();
+          renderCaretakerView();
+          showToast(`Duplicate report count for ${req.id} incremented to ${req.duplicateCount} (R08).`, 'info');
+        }
+      }
+    });
+
+    // Fix Team role switcher & lifecycle buttons (R11.2, R11.3)
+    document.getElementById('fixteam-member-select').addEventListener('change', (e) => {
+      state.activeFixTeamId = e.target.value;
+      saveState();
+      renderFixTeamView();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('fixteam-requests-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const req = state.requests.find(r => r.id === btn.dataset.id);
+      if (!req) return;
+
+      if (btn.dataset.action === 'start-fix' && req.status === 'Awaiting Fix Team Response') {
+        req.status = 'Undergoing Fix';
+        saveState();
+        renderAll();
+        showToast(`${req.id} status updated to "Undergoing Fix" (R11.2).`, 'info');
+      } else if (btn.dataset.action === 'complete-fix' && req.status === 'Undergoing Fix') {
+        req.status = 'Fixed';
+        req.fixedAt = getSimNow();
+        saveState();
+        renderAll();
+        showToast(`${req.id} marked "Fixed" (R11.3). Elapsed timer stopped.`, 'success');
+      }
+    });
+
+    // Security Role selector (R04)
+    document.getElementById('security-role-select').addEventListener('change', (e) => {
+      state.activeSecurityRole = e.target.value;
+      saveState();
+      renderSecurityView();
+    });
+
+    // Traceability Jump & Demo
+    document.getElementById('traceability-table-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action="demo-req"]');
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      saveState();
+      renderAll();
+      const target = document.getElementById(btn.dataset.focus);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('highlight-pulse');
+        setTimeout(() => target.classList.remove('highlight-pulse'), 3200);
+      }
+    });
+
+    // Time Simulator buttons (R14 & R15)
+    document.getElementById('btn-sim-1h').addEventListener('click', () => {
+      state.simOffsetMinutes += 60;
+      saveState();
+      renderAll();
+    });
+    document.getElementById('btn-sim-4h').addEventListener('click', () => {
+      state.simOffsetMinutes += 240;
+      saveState();
+      renderAll();
+    });
+
+    // Reset Demo Data
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      state = createInitialState();
+      saveState();
+      renderAll();
+      showToast('Prototype reset to default CampusLiving Berlin sample data.', 'info');
+    });
+
+    // Notification Drawer controls
+    document.getElementById('btn-notifications').addEventListener('click', () => {
+      const m = document.getElementById('notif-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-notif').addEventListener('click', () => {
+      const m = document.getElementById('notif-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-mark-all-read').addEventListener('click', () => {
+      state.notifications.forEach(n => n.read = true);
+      saveState();
+      renderAll();
+    });
+    document.querySelectorAll('.nfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeNotifFilter = btn.dataset.nfilter;
+        document.querySelectorAll('.nfilter-btn').forEach(b => {
+          const active = b.dataset.nfilter === state.activeNotifFilter;
+          b.className = `nfilter-btn px-2.5 py-1 rounded-md font-medium ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+        });
+        renderNotifications();
+      });
+    });
+
+    document.getElementById('btn-close-priority').addEventListener('click', closePriorityModal);
+    document.getElementById('btn-close-assign').addEventListener('click', closeAssignModal);
+
+    // Live 60s ticker for R15 elapsed display
+    setInterval(() => renderAll(), 60000);
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
