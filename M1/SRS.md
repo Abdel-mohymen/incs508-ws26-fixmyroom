@@ -40,7 +40,7 @@
   - 3.1 User Interfaces
   - 3.2 Hardware Interfaces
   - 3.3 Software Interfaces
-  - 3.4 Communications Interfaces
+  - 3.4 Communication Interfaces
 - 4. System Features
   - 4.1 F1 — Residents can add new maintenance requests
   - 4.2 F2 — Associating request priority to each request in the system
