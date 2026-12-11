@@ -403,6 +403,7 @@ R08 (FR) [F2 | BG2]: Request priorities are evaluated by caretaker team accordin
 **Priority:** High (Core MVP feature addressing BG3: *Residents always know the status of their request*).
 
 Defines a clear three-state lifecycle for every maintenance request and updates the status automatically as the assigned fix team accepts and completes work, ensuring residents always see accurate progress.
+-----------
 
 #### 4.3.2 Stimulus/Response Sequences
 
