@@ -193,7 +193,7 @@ FixMyRoom delivers the following five core features:
 ### 3.1 User Interfaces
 
 - **Resident Portal:** Request submission form distinguishing private-room requests (building, room number, resident name, phone number, room-entry permission, problem overview) from shared-facility requests (building number, shared room, resident name, phone number, broken facility number, problem overview), plus a personal request status list displaying the 3-step lifecycle stepper and live elapsed time in hours and minutes.
-- **Caretaker & Head of Caretaker Dashboard:** Priority-sorted request queue (ordered `4` Very High down to `1` Low) displaying request ID, location, problem overview, priority level, assigned fix team, status, elapsed time (hours and minutes), red `"Overdue"` highlight for Priority 4 requests exceeding 4 hours, repair-type approval validation feedback during assignment, and in-app overdue notifications for the Head of Caretaker.
+- **Resident Portal:** Request submission form distinguishing private-room requests (building, room number, resident name, phone number, room-entry permission, problem overview) from shared-facility requests (building number, shared room, resident name, phone number, broken facility number, problem overview), plus a personal request status list displaying the 3-step lifecycle stepper and live elapsed time in hours and minutes.
 - **Fix Team / External Contractor Workspace:** Assigned-requests queue displaying assigned request details, in-app assignment notifications (request ID, building and room number, priority level, problem description), and action controls to approve starting work (`Undergoing Fix`) and confirm completion (`Fixed`).
 
 ### 3.2 Hardware Interfaces
