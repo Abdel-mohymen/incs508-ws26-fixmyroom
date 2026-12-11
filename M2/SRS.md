@@ -578,7 +578,7 @@ R04 (NFR) [F1 | Case Study Constraint]: Since the system stores personal data of
 ## Appendix A: Glossary
 
 | Term | Definition | 
-| ----- | ----- | 
+| ------ | ------ | 
 | **BG** | Business Goal defined in the CampusLiving Berlin FixMyRoom case study (`BG1`–`BG4`). | 
 | **C** | Constraint — a restriction on the design, schedule, or operational boundaries of the system. | 
 | **Fix Team** | Internal caretakers or external contractors registered in FixMyRoom who execute repairs. | 
